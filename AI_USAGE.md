@@ -49,7 +49,14 @@ Regra geral: o agente não gera código que não possa ser rastreado até uma se
 | 5 | Revisão da Fase 0 | Deixar o plano de implementação fora do repositório (só no arquivo local do plan mode) | Exigiu planos versionados no repo, por data e hora | Criada `docs/plans/` com nome `AAAA-MM-DD-HHMM-<assunto>.md`. |
 
 ## 5. Evolução das skills
-*A preencher na Fase 1* (versões, o que deu errado nas primeiras versões e o que mudou).
+Kit documentado em [`docs/skills/README.md`](docs/skills/README.md); casos de avaliação em [`docs/skills/evals/`](docs/skills/evals/README.md).
+
+| Versão | Data | Mudança | O que deu errado antes |
+|---|---|---|---|
+| proposta 0 | 2026-12-10 | 5 skills genéricas no primeiro plano | Sem `spec-to-slices` (nada impedia código sem spec), sem `persistence-migration`, sem rejeitadas/permissões/salvaguardas. Refeito após pedido humano. |
+| v1 | 2026-12-10 | 7 skills + hooks `block-secrets`, `protect-migrations`, `post-edit-check` + permissões | Primeira regra de permissão negava `Edit` em `db/migration/**` e impediria criar migrations; `deny` em `.env.*` bloquearia `.env.example`. Ambos trocados por hooks. |
+
+Os evals E01–E10 ainda não foram executados: dependem do código das Fases 2+.
 
 ## 6. Prompts que funcionaram e um que falhou
 *A preencher.*
