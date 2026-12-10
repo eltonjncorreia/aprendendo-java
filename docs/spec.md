@@ -5,7 +5,7 @@
 
 ## 1. Stack
 
-Java 21 · Spring Boot 3.x · Maven · Spring Data JPA · Flyway · PostgreSQL 16 (prod/compose) · H2 (local/testes rápidos) ·
+Java 21 · Spring Boot 4.2 · Maven (Wrapper) · Spring Data JPA · Flyway · PostgreSQL 16 (prod/compose) · H2 (local/testes rápidos) ·
 Apache Kafka · springdoc-openapi · JUnit 5 · AssertJ · Testcontainers · ArchUnit · JaCoCo.
 
 ## 2. Arquitetura
@@ -13,16 +13,16 @@ Apache Kafka · springdoc-openapi · JUnit 5 · AssertJ · Testcontainers · Arc
 Hexagonal, em quatro camadas ([ADR 0001](adr/0001-arquitetura-hexagonal.md)). Pacote base: `br.com.gentegestao`.
 
 ```
-interfaces/      → adapters de entrada: REST controllers, DTOs, tratamento de erro, consumers de evento
+interfaces/      → adapters de entrada HTTP: REST controllers, DTOs, tratamento de erro
 application/     → use cases, ports de entrada e de saída, comandos/resultados
 domain/          → aggregates, value objects, eventos de domínio, exceções de domínio (Java puro)
-infrastructure/  → adapters de saída: JPA, outbox, Kafka, configuração Spring
+infrastructure/  → adapters de saída e de mensageria: JPA, outbox, Kafka (publicação e consumo), configuração Spring
 ```
 
 **Regras de dependência** (verificadas por ArchUnit):
 
-- `domain` não depende de nenhuma outra camada nem de `org.springframework..`, `jakarta.persistence..`, `com.fasterxml..`.
-- `application` depende só de `domain` (sem Spring, exceto `@Transactional` aplicado no adapter de configuração — ver §7).
+- `domain` depende só de `java..` e de si mesmo.
+- `application` depende só de `domain` e SLF4J: sem Spring, Jakarta, Jackson ou adapters (beans e transações são montados em `infrastructure.config`).
 - `interfaces` e `infrastructure` dependem de `application`/`domain`, nunca uma da outra.
 
 ## 3. Modelo de domínio
@@ -219,29 +219,33 @@ Flyway em `src/main/resources/db/migration`. SQL compatível com PostgreSQL e H2
 | `V3__create_outbox_events.sql` | outbox |
 
 ```sql
-departments (id UUID PK, name VARCHAR(100) NOT NULL, cost_center_code VARCHAR(9) NOT NULL)
-  -- UNIQUE index em lower(name)
-positions   (id UUID PK, title VARCHAR(100) NOT NULL, level VARCHAR(10) NOT NULL)
-  -- UNIQUE (lower(title), level)
+departments (id UUID PK, name VARCHAR(100) NOT NULL, name_key VARCHAR(100) NOT NULL UNIQUE,
+             cost_center_code VARCHAR(9) NOT NULL)
+  -- name_key = nome normalizado (trim + minúsculas): o H2 não tem índice funcional em lower(name)
+positions   (id UUID PK, title VARCHAR(100) NOT NULL, title_key VARCHAR(100) NOT NULL, level VARCHAR(10) NOT NULL)
+  -- UNIQUE (title_key, level)
 employees   (id UUID PK, name VARCHAR(150) NOT NULL, email VARCHAR(254) NOT NULL UNIQUE,
              department_id UUID NOT NULL FK, position_id UUID NOT NULL FK,
              created_at TIMESTAMP WITH TIME ZONE NOT NULL, status VARCHAR(10) NOT NULL,
              version BIGINT NOT NULL)              -- lock otimista
   -- índices: department_id, status, name
-employee_events (id BIGSERIAL PK, event_id UUID NOT NULL UNIQUE, event_type VARCHAR(60) NOT NULL,
+employee_events (id BIGINT IDENTITY PK, event_id UUID NOT NULL UNIQUE, event_type VARCHAR(60) NOT NULL,
+                 event_version INT NOT NULL,
                  employee_id UUID NOT NULL, occurred_at TIMESTAMPTZ NOT NULL,
                  payload TEXT NOT NULL, consumed_at TIMESTAMPTZ NOT NULL)
-outbox_events   (id UUID PK, aggregate_id UUID NOT NULL, event_type VARCHAR(60) NOT NULL,
-                 payload TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL,
+outbox_events   (id UUID PK, seq BIGINT IDENTITY UNIQUE, aggregate_id UUID NOT NULL, event_type VARCHAR(60) NOT NULL,
+                 event_version INT NOT NULL, payload TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL,
                  published_at TIMESTAMPTZ NULL, attempts INT NOT NULL DEFAULT 0)
-  -- índice parcial/ordenação por occurred_at onde published_at IS NULL
+  -- índice (published_at, seq); seq dá a ordem exata de gravação (eventos da mesma transação têm o mesmo occurred_at)
 ```
 
-Entidades JPA ficam em `infrastructure.persistence` e são convertidas para o domínio por mappers. O domínio nunca vê `@Entity`.
+Tabelas de infraestrutura (`outbox_events`, `employee_events`) são acessadas com `JdbcClient`. Entidades JPA ficam em `infrastructure.persistence` e são convertidas para o domínio por mappers. O domínio nunca vê `@Entity`.
 Transações são abertas nos adapters de entrada/configuração (beans dos use cases decorados), mantendo `application` sem Spring.
 
-**Relay do outbox:** `@Scheduled` a cada 1 s, lê até 100 eventos pendentes em ordem (`FOR UPDATE SKIP LOCKED` no Postgres),
-publica e marca `published_at`. Falha incrementa `attempts`.
+**Relay do outbox:** `RelayOutboxService` (application), agendado em `infrastructure` a cada 1 s numa transação.
+Lê até 100 eventos pendentes em ordem de `seq` (`FOR UPDATE SKIP LOCKED` no Postgres, via `app.outbox.skip-locked`),
+publica, espera a confirmação e marca `published_at`. Na primeira falha incrementa `attempts` e encerra a rodada,
+para não inverter a ordem. O adapter do outbox exige transação aberta (`Propagation.MANDATORY`).
 
 ## 8. Perfis e execução
 

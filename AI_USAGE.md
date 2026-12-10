@@ -37,6 +37,10 @@ Regra geral: o agente não gera código que não possa ser rastreado até uma se
 | 6 | PostgreSQL + H2 + Flyway | Agente | Humano (revisão) | [ADR 0003](docs/adr/0003-postgres-h2-flyway.md) |
 | 7 | Versionamento `/api/v1` | Agente | Humano (revisão) | [ADR 0004](docs/adr/0004-versionamento-api.md) |
 | 8 | `DELETE` = desativação lógica | Agente | Humano (revisão) | [ADR 0005](docs/adr/0005-delete-como-desativacao.md) |
+| 9 | Outbox no próprio PostgreSQL, sem MongoDB | Humano perguntou; agente propôs | Humano | [ADR 0002](docs/adr/0002-kafka-com-outbox.md), [plano](docs/plans/2026-12-10-1947-fase2-esqueleto-e-outbox.md) |
+| 10 | Antecipar o Outbox para logo após o esqueleto | Humano | Humano | [plano](docs/plans/2026-12-10-1947-fase2-esqueleto-e-outbox.md) |
+| 11 | Spring Boot 4.2 em vez de 3.x | Agente | Agente (registrado para revisão) | spec §1 |
+| 12 | Relay para no primeiro erro (preserva ordem) | Agente | Agente (registrado para revisão) | spec §7 |
 
 ## 4. Intervenções humanas
 
@@ -58,11 +62,21 @@ Kit documentado em [`docs/skills/README.md`](docs/skills/README.md); casos de av
 
 Os evals E01–E10 ainda não foram executados: dependem do código das Fases 2+.
 
+**Lacuna observada na v1 (para a v2):** o passo 7 da `domain-event` pede teste do aggregate e do fluxo HTTP, mas na
+fatia do Outbox ainda não existiam aggregate nem endpoint. O agente adaptou (append direto no outbox nos testes) e
+registrou aqui. Na v2 a skill deve separar "infraestrutura de eventos" de "evento de um caso de uso".
+
 ## 6. Prompts que funcionaram e um que falhou
 *A preencher.*
 
 ## 7. Verificação
-*A preencher.* Previsto: ArchUnit, JaCoCo ≥ 80%, Testcontainers, CI e revisão humana de cada PR.
+| Etapa | Verificação | Resultado |
+|---|---|---|
+| Fase 2 + Outbox | `make test`: 26 testes (unit, ArchUnit, fluxo local com H2) | verde; cobertura de linhas 100% em `domain` e `application` |
+| Fase 2 + Outbox | `make verify`: `OutboxKafkaIT` com PostgreSQL + Kafka (Testcontainers) | 3/3 verdes: entrega, rollback sem evento, idempotência |
+| Fase 2 + Outbox | `make run` + `GET /actuator/health` | `UP`; métrica `outbox.pending` exposta |
+
+Previsto ainda: CI (Fase 5) e revisão humana de cada PR.
 
 ## 8. O que não foi delegado
 - Decidir o escopo de cada fase.
