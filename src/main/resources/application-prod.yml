@@ -1,0 +1,19 @@
+# PostgreSQL + Kafka. Credenciais apenas por variável de ambiente; nada sensível versionado.
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gentegestao}
+    username: ${DB_USER:gentegestao}
+    password: ${DB_PASSWORD}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+app:
+  messaging:
+    type: kafka
+  outbox:
+    skip-locked: true
+
+logging:
+  structured:
+    format:
+      console: ecs

@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: gente-gestao
+  profiles:
+    default: local
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  kafka:
+    producer:
+      acks: all
+    consumer:
+      auto-offset-reset: earliest
+
+app:
+  messaging:
+    type: spring            # spring (in-process) | kafka
+    topic: gente-gestao.employee-events.v1
+    partitions: 3
+    replicas: 1
+  outbox:
+    batch-size: 100
+    skip-locked: false
+    relay:
+      enabled: true
+      interval-ms: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
