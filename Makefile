@@ -6,7 +6,7 @@ PROFILE ?= local
 PORT    ?= 8080
 
 .DEFAULT_GOAL := help
-.PHONY: help check run run-prod up down logs test verify build clean docker-build
+.PHONY: help check run run-prod up down logs test verify build clean docker-build api-test
 
 help: ## Lista os alvos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}'
@@ -46,3 +46,6 @@ docker-build: ## Gera a imagem Docker da aplicação
 
 clean: check ## Limpa artefatos de build
 	$(MVN) clean
+
+api-test: ## Bateria de testes de aceite com curl contra o servidor rodando (BASE_URL=...)
+	@scripts/api-test.sh
