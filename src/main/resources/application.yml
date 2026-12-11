@@ -29,8 +29,18 @@ app:
 management:
   endpoints:
     web:
+      # Health só em /health (decisão do humano). Os demais endpoints continuam sob /actuator.
+      base-path: /
+      path-mapping:
+        health: health
+        info: actuator/info
+        metrics: actuator/metrics
       exposure:
         include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: false
 
 springdoc:
   swagger-ui:

@@ -23,7 +23,7 @@ run-prod: up ## Alias para "up"
 up: ## Sobe app + PostgreSQL + Kafka com Docker Compose
 	@test -f docker-compose.yml || { echo "docker-compose.yml ainda não existe (Fase 5)."; exit 1; }
 	docker compose up -d --build
-	@echo "API: http://localhost:$(PORT)/swagger-ui.html"
+	@echo "Health: http://localhost:8080/health (make logs para acompanhar)"
 
 down: ## Derruba os containers
 	docker compose down
