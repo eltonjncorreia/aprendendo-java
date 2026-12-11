@@ -31,3 +31,8 @@ management:
     web:
       exposure:
         include: health,info,metrics
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  paths-to-match: /api/**
