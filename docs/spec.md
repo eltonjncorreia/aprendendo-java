@@ -259,7 +259,7 @@ Config via variáveis de ambiente (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `KAFKA_BO
 
 ## 9. Observabilidade
 
-- Actuator: `/actuator/health` (com checagem de DB e Kafka no `prod`), `/actuator/info`, `/actuator/metrics`.
+- Health: apenas `GET /health` (sem subrotas). Actuator: `/actuator/info`, `/actuator/metrics`.
 - Logs JSON (Logback + encoder estruturado) com `traceId`; sem nome/email.
 - Métrica `outbox.pending` (gauge) para alertar fila parada.
 

@@ -41,6 +41,8 @@ Regra geral: o agente não gera código que não possa ser rastreado até uma se
 | 10 | Antecipar o Outbox para logo após o esqueleto | Humano | Humano | [plano](docs/plans/2026-12-10-1947-fase2-esqueleto-e-outbox.md) |
 | 11 | Spring Boot 4.2 em vez de 3.x | Agente | Agente (registrado para revisão) | spec §1 |
 | 12 | Relay para no primeiro erro (preserva ordem) | Agente | Agente (registrado para revisão) | spec §7 |
+| 13 | Swagger antecipado da Fase 4 (springdoc 3.2.1) | Agente sugeriu | Humano | `OpenApiConfig` |
+| 14 | Health só em `GET /health`, sem subrotas | Humano | Humano (agente perguntou o significado) | spec §9 |
 
 ## 4. Intervenções humanas
 
